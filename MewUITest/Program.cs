@@ -13,7 +13,7 @@ class Program
         //windows系统运行下面两行
         Win32Platform.Register();
         MewVGWin32Backend.Register();
-
+        ThemeManager.Default = ThemeVariant.Light;
         //linux系统运行下面两行
         //X11Platform.Register();
         //MewVGX11Backend.Register();
@@ -37,7 +37,7 @@ class Program
         var taskIcon = IconSource.FromFile(
             @"assets/images/icon.ico"
         );
-        var window = new CustomWindow(backgroundImage: bg,
+        var window = new CustomWindow(backgroundImage:bg,
                                             backgroundColor: new Color(35, 38, 50),
                                             titleforegroundColor:  new Color(78, 78, 230),
                                             showProgramIcon: true,
@@ -130,6 +130,8 @@ class Program
             ("ExDrawingBoard 鼠标绘制板", DemoWindows.CreateExDrawingBoardWindow),
             //("WebView2 浏览器",           DemoWindows.CreateWebView2Window),
             ("FlowGraphControl 流图控制", DemoWindows.CreateFlowGraphWindow),
+            ("ExTaggingBoard 图像标注板", DemoWindows.CreateExTaggingBoardWindow),
+            ("PrototypeBoard 原型画板", DemoWindows.CreatePrototypeBoardWindow),
         };
 
         // 动态构建按钮集合

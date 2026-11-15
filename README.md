@@ -187,6 +187,9 @@ static void Main()
 ### demo_propertygrid:  
 ![image](demo_image/demo_propertygrid.png)
 
+### demo_prototypeboard:  
+![image](demo_image/demo_prototypeboard.png)
+
 ### demo_radiobutton:  
 ![image](demo_image/demo_radiobutton.png)
 
@@ -219,6 +222,9 @@ static void Main()
 
 ### demo_tabcontrol:  
 ![image](demo_image/demo_tabcontrol.png)
+
+### demo_taggingboard:  
+![image](demo_image/demo_taggingboard.png)
 
 ### demo_textblock:  
 ![image](demo_image/demo_textblock.png)

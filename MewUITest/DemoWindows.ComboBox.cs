@@ -26,15 +26,15 @@ static partial class DemoWindows
 
         // 响应选中变化（ComboBox 通常提供 SelectedIndexChanged 或类似事件，
         // 若名称不同，请替换为 MewUI 实际的事件名，如 SelectionChanged）
-        combo.SelectionChanged += (_) =>
+        combo.OnSelectionChanged ((_) =>
         {
             int index = combo.SelectedIndex;
             if (index >= 0)
                 statusLabel.Text($"当前选中：{combo.SelectedItem}");
             else
                 statusLabel.Text("当前选中：无");
-        };
-
+        });
+        
         // 2. 只读 / 禁用状态的 ComboBox（可选演示）
         var comboDisabled = new ComboBox();
         comboDisabled.Items("选项 1", "选项 2", "选项 3");
