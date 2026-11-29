@@ -701,6 +701,7 @@ public sealed partial class FlowGraphControl
                 : srcPort.ImagePath;
             dstPort.Value = ToDisplayText(transferData);
         }
+        RecalculateNodeSize(node);
     }
 
     private void PropagateOutputs(FlowGraphNode node)
@@ -748,7 +749,8 @@ public sealed partial class FlowGraphControl
             if (child is null || !IsValidPortIndex(child, conn.ToPortIndex)) continue;
 
             var input = child.Ports[conn.ToPortIndex];
-
+            if (input.Widget == FlowGraphWidgetKind.Display && ClearPortValue(input))
+                RecalculateNodeSize(child);
             if (input.Widget == FlowGraphWidgetKind.Display)
                 ClearPortValue(input);
 

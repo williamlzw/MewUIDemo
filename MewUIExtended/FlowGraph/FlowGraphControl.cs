@@ -108,6 +108,10 @@ public sealed partial class FlowGraphControl : Control
     private Color _nodeTitleForeground = Color.FromRgb(217, 217, 217);
     private Color _selectedColor = Color.FromRgb(255, 255, 255);
 
+    // ==================== 文本组件自适应高度 ====================
+    private const double WidgetTextLineHeight = 16; // 估算行高，与标题悬停提示一致
+    private const double WidgetTextPadding = 5;     // DrawTextWidget 的内边距
+
     // ==================== 构造函数 ====================
     static FlowGraphControl()
     {
@@ -1117,44 +1121,36 @@ public sealed partial class FlowGraphControl : Control
         return builder.ToString().TrimEnd();
     }
 
-    /// <summary>
-    /// ★★★ 增加最后一行额外高度，防止文字被截断 ★★★
-    /// </summary>
-    private static double EstimateTooltipTextHeight(string text, double maxWidth, double lineHeight)
+    private static int EstimateWrappedLineCount(string text, double maxWidth)
     {
-        if (string.IsNullOrEmpty(text)) return lineHeight;
-
+        if (string.IsNullOrEmpty(text)) return 1;
         int lineCount = 0;
         foreach (string line in text.Replace("\r", string.Empty).Split('\n'))
         {
-            if (line.Length == 0)
-            {
-                lineCount++;
-                continue;
-            }
-
+            if (line.Length == 0) { lineCount++; continue; }
             double usedWidth = 0;
             int wrappedLines = 1;
-
             foreach (char ch in line)
             {
                 double charWidth = ch <= 0x7F
                     ? (char.IsWhiteSpace(ch) ? 4.0 : 6.5)
                     : 12.0;
-
                 if (usedWidth > 0 && usedWidth + charWidth > maxWidth)
                 {
                     wrappedLines++;
                     usedWidth = 0;
                 }
-
                 usedWidth += charWidth;
             }
-
             lineCount += wrappedLines;
         }
+        return Math.Max(1, lineCount);
+    }
 
-        // ★ 增加一整行高度作为底部余量，确保最后一行不被截断
+    private static double EstimateTooltipTextHeight(string text, double maxWidth, double lineHeight)
+    {
+        int lineCount = EstimateWrappedLineCount(text, maxWidth);
+        // 保留原有的一整行底部余量
         return Math.Max(56, lineCount * lineHeight + lineHeight);
     }
 
@@ -1812,19 +1808,14 @@ public sealed partial class FlowGraphControl : Control
     {
         var port = node.Ports[portIndex];
         double y = FlowGraphConstants.TitleHeight;
-
         for (int i = 0; i < portIndex; i++)
         {
             if (HasVisibleWidget(node.Ports[i]))
-                y += Math.Max(24, node.Ports[i].WidgetHeight) + FlowGraphConstants.WidgetGap;
+                y += GetEffectiveWidgetHeight(node, i) + FlowGraphConstants.WidgetGap;
         }
-
-        double availableWidgetW = Math.Max(0, node.Width - 20);
-        double widgetW = port.WidgetWidth > 0
-            ? Math.Min(port.WidgetWidth, availableWidgetW)
-            : availableWidgetW;
-
-        return new Rect(node.X + 10, node.Y + y, widgetW, Math.Max(24, port.WidgetHeight));
+        return new Rect(node.X + 10, node.Y + y,
+            GetWidgetWidth(node, port),
+            GetEffectiveWidgetHeight(node, portIndex));
     }
 
     private bool HasVisibleWidget(FlowGraphPort port)
@@ -1854,30 +1845,28 @@ public sealed partial class FlowGraphControl : Control
         int inputCount = node.Ports.Count(p => p.Direction == FlowGraphPortDirection.Input);
         int outputCount = node.Ports.Count(p => p.Direction == FlowGraphPortDirection.Output);
 
-        double widgetsHeight = 0;
         double requiredWidgetWidth = 0;
-
         foreach (var port in node.Ports)
         {
-            if (!HasVisibleWidget(port))
-                continue;
-
-            widgetsHeight += Math.Max(24, port.WidgetHeight) + FlowGraphConstants.WidgetGap;
+            if (!HasVisibleWidget(port)) continue;
             if (port.WidgetWidth > 0)
                 requiredWidgetWidth = Math.Max(requiredWidgetWidth, port.WidgetWidth);
         }
-
-        double portHeight = Math.Max(inputCount, outputCount) * FlowGraphConstants.PortSpacing +
-                            FlowGraphConstants.TitleHeight + 10;
-        double contentHeight = FlowGraphConstants.TitleHeight + widgetsHeight + FlowGraphConstants.NodePadding;
-
-        node.Height = Math.Max(portHeight, contentHeight);
-
         double requiredNodeWidth = Math.Max(
             FlowGraphConstants.NodeMinWidth,
             requiredWidgetWidth > 0 ? requiredWidgetWidth + 20 : FlowGraphConstants.NodeMinWidth);
-
         node.Width = Math.Max(node.Width, requiredNodeWidth);
+
+        double widgetsHeight = 0;
+        for (int i = 0; i < node.Ports.Count; i++)
+        {
+            if (!HasVisibleWidget(node.Ports[i])) continue;
+            widgetsHeight += GetEffectiveWidgetHeight(node, i) + FlowGraphConstants.WidgetGap;
+        }
+        double portHeight = Math.Max(inputCount, outputCount) * FlowGraphConstants.PortSpacing +
+            FlowGraphConstants.TitleHeight + 10;
+        double contentHeight = FlowGraphConstants.TitleHeight + widgetsHeight + FlowGraphConstants.NodePadding;
+        node.Height = Math.Max(portHeight, contentHeight);
     }
 
     private void SetCurveHandleOnCurve(FlowGraphConnection connection, int handle, Point draggedWorld)
@@ -2052,5 +2041,36 @@ public sealed partial class FlowGraphControl : Control
     {
         InvalidateVisual();
         GraphVisualInvalidated?.Invoke(this, EventArgs.Empty);
+    }
+
+    private static bool IsTextWidget(FlowGraphWidgetKind widget)
+    => widget is FlowGraphWidgetKind.Edit
+        or FlowGraphWidgetKind.Text
+        or FlowGraphWidgetKind.MultilineText
+        or FlowGraphWidgetKind.Display;
+
+    private static double GetWidgetWidth(FlowGraphNode node, FlowGraphPort port)
+    {
+        double available = Math.Max(0, node.Width - 20);
+        return port.WidgetWidth > 0 ? Math.Min(port.WidgetWidth, available) : available;
+    }
+
+    /// <summary>
+    /// 文本类组件的有效高度 = max(用户设定高度, 文本换行后所需高度)。
+    /// 额外预留一整行底部余量，保证最后一行不会被裁掉一半。
+    /// </summary>
+    private double GetEffectiveWidgetHeight(FlowGraphNode node, int portIndex)
+    {
+        var port = node.Ports[portIndex];
+        double baseHeight = Math.Max(24, port.WidgetHeight);
+        if (!IsTextWidget(port.Widget)) return baseHeight;
+
+        string text = ToDisplayText(port.Data ?? port.Value);
+        if (string.IsNullOrEmpty(text)) return baseHeight;
+
+        double textWidth = Math.Max(1, GetWidgetWidth(node, port) - WidgetTextPadding * 2);
+        int lineCount = EstimateWrappedLineCount(text, textWidth);
+        double required = (lineCount + 1) * WidgetTextLineHeight + WidgetTextPadding * 2;
+        return Math.Max(baseHeight, required);
     }
 }

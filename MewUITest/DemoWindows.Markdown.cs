@@ -359,6 +359,13 @@ static partial class DemoWindows
         );
 
         Directory.CreateDirectory(markdownDirectory);
+
+        var theme = new MarkdownTheme
+        {
+            CodeBackground = new Color(22, 26, 38), 
+            MarkedBackground = new Color(22, 26, 38),
+            LinkForeground = new Color(225, 230, 242),
+        };
         var viewer = new MarkdownViewer()
             .BaseUri(new Uri(
                 markdownDirectory + Path.DirectorySeparatorChar
@@ -388,9 +395,9 @@ static partial class DemoWindows
             .OnLinkRequested(args =>
             {
                 Console.WriteLine($"用户点击了链接: {args.Url}");
-            });
+            })
+            .Background(new Color(22, 26, 38)).Foreground(new Color(225, 230, 242)).MarkdownTheme(theme);
 
-        // MarkdownViewer 自带滚动功能，不需要额外套 ScrollViewer
         window.Content(viewer);
 
         return window;
