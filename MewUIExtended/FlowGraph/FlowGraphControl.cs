@@ -2,7 +2,7 @@
 using System.Diagnostics;
 using Aprillz.MewUI;
 using Aprillz.MewUI.Controls;
-using Aprillz.MewUI.Input;
+using Aprillz.MewUI.Text;
 using Aprillz.MewUI.Rendering;
 using Aprillz.MewUI.Resources;
 using MewUIExtended.FlowGraph;
@@ -111,6 +111,11 @@ public sealed partial class FlowGraphControl : Control
     // ==================== 文本组件自适应高度 ====================
     private const double WidgetTextLineHeight = 16; // 估算行高，与标题悬停提示一致
     private const double WidgetTextPadding = 5;     // DrawTextWidget 的内边距
+
+    // ==================== 文本真实测量 ====================
+    // 逐帧绘制/命中测试都会查高度，按 端口+文本+宽度+DPI 缓存，内容不变不重复测量。
+    private readonly Dictionary<FlowGraphPort, (string Text, double Width, double Dpi, double Height)>
+        _widgetTextHeightCache = new(ReferenceEqualityComparer.Instance);
 
     // ==================== 构造函数 ====================
     static FlowGraphControl()
@@ -800,17 +805,23 @@ public sealed partial class FlowGraphControl : Control
     private void PruneRenderImageCache()
     {
         var referenced = new HashSet<FlowGraphImageData>(ReferenceEqualityComparer.Instance);
-        foreach (var port in _nodes.SelectMany(node => node.Ports))
+        var livePorts = new HashSet<FlowGraphPort>(ReferenceEqualityComparer.Instance);
+        foreach (var node in _nodes)
         {
-            if (port.Data is FlowGraphImageData imageData)
-                referenced.Add(imageData);
+            foreach (var port in node.Ports)
+            {
+                livePorts.Add(port);
+                if (port.Data is FlowGraphImageData imageData)
+                    referenced.Add(imageData);
+            }
         }
-
         foreach (var stale in _renderImages.Keys.Where(key => !referenced.Contains(key)).ToArray())
         {
             if (_renderImages.Remove(stale, out var image))
                 image.Dispose();
         }
+        foreach (var stale in _widgetTextHeightCache.Keys.Where(p => !livePorts.Contains(p)).ToArray())
+            _widgetTextHeightCache.Remove(stale);
     }
 
     private static Rect InsetRect(Rect rect, double inset)
@@ -2069,8 +2080,33 @@ public sealed partial class FlowGraphControl : Control
         if (string.IsNullOrEmpty(text)) return baseHeight;
 
         double textWidth = Math.Max(1, GetWidgetWidth(node, port) - WidgetTextPadding * 2);
-        int lineCount = EstimateWrappedLineCount(text, textWidth);
-        double required = (lineCount + 1) * WidgetTextLineHeight + WidgetTextPadding * 2;
-        return Math.Max(baseHeight, required);
+        double dpi = GetDpi();
+
+        if (!_widgetTextHeightCache.TryGetValue(port, out var entry) ||
+            !string.Equals(entry.Text, text, StringComparison.Ordinal) ||
+            entry.Width != textWidth ||
+            entry.Dpi != dpi)
+        {
+            entry = (text, textWidth, dpi, MeasureWidgetTextHeight(text, textWidth));
+            _widgetTextHeightCache[port] = entry;
+        }
+
+        return Math.Max(baseHeight, entry.Height + WidgetTextPadding * 2);
+    }
+
+    private double MeasureWidgetTextHeight(string text, double maxWidth)
+    {
+        try
+        {
+            // transient: true → 引擎不缓存该布局（我们自己按端口缓存高度）。
+            Size size = MeasureEngineText(text, maxWidth, TextWrapping.Wrap, transient: true);
+            if (double.IsFinite(size.Height) && size.Height > 0)
+                return Math.Ceiling(size.Height) + 2; // 2px 余量防取整
+        }
+        catch
+        {
+            // 控件尚未挂到可视化树/后端未就绪时回退估算
+        }
+        return (EstimateWrappedLineCount(text, maxWidth) + 1) * WidgetTextLineHeight;
     }
 }
