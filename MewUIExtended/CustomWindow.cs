@@ -255,8 +255,8 @@ public class CustomWindow : Window
             .BorderThickness(0)
             .CornerRadius(0);
 
-        button.OnMouseEnter(() => { isHovered = true; button.Background(hover); });
-        button.OnMouseLeave(() => { isHovered = false; button.Background(normal); });
+        button.OnMouseEnter((e) => { isHovered = true; button.Background(hover); });
+        button.OnMouseLeave((e) => { isHovered = false; button.Background(normal); });
         button.OnMouseDown(e => { if (e.Button == MouseButton.Left) button.Background(pressed); });
         button.OnMouseUp(e => { button.Background(isHovered ? hover : normal); });
         button.OnClick(onClick);
@@ -299,11 +299,18 @@ public class CustomWindow : Window
 
     private sealed class AlphaTextPanel : ContentControl
     {
-        protected override void RenderSubtree(IGraphicsContext context)
+        // 子元素绘制前：OnRender 先于框架绘制子元素执行（赋值会被录制并每帧回放）
+        protected override void OnRender(IGraphicsContext context)
         {
+            base.OnRender(context);              // 保留 ContentControl 标准的背景/边框绘制
             context.EnableAlphaTextHint = true;
-            try { base.RenderSubtree(context); }
-            finally { context.EnableAlphaTextHint = false; }
+        }
+
+        // 子元素绘制后：OnRenderOverlay 在框架画完子元素之后执行
+        protected override void OnRenderOverlay(IGraphicsContext context)
+        {
+            context.EnableAlphaTextHint = false; // 恢复，对应旧代码的 finally
+            base.OnRenderOverlay(context);
         }
     }
 }

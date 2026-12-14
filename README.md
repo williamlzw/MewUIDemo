@@ -7,6 +7,7 @@ c#跨平台UI框架MewUI使用例子，演示了内置组件和扩展组件。�
 
 ## Windows编译  
 安装dotnet 10 sdk。
+下载ffmpeg依赖 https://github.com/GyanD/codexffmpeg/releases/download/9.1/ffmpeg-9.1-full_build-shared.zip , 解压到FFMPEG/bin 目录下  
 Program.cs 里Main方法改为如下  
 
 ```csharp

@@ -2,6 +2,7 @@
 using Aprillz.MewUI;
 using Aprillz.MewUI.Controls;
 using Aprillz.MewUI.Markdown;
+using Markdig.Syntax;
 using System;
 using System.Buffers.Binary;
 using System.Diagnostics;
@@ -14,7 +15,7 @@ static partial class DemoWindows
     {
         var window = new Window();
         window.Title("Markdown 示例");
-        window.Resizable(700, 560);
+        window.Resizable(1000, 800);
         window.Padding(0);
 
         string FullStreamMarkdown = """
@@ -350,7 +351,8 @@ static partial class DemoWindows
 
             #### 9.9.4 顶部/底部括号与箭头 (Over/Under Braces and Arrows)
             $$\underbrace{a + b + c}_{\text{3 terms}} + \overbrace{x + y}^{\text{2 terms}}$$
-            $$A \xrightarrow{\text{反应条件}} B \quad A \xleftarrow{y} B$$
+            $$A \xrightarrow{\text{reaction}} B \quad A \xleftarrow{y} B$$
+
             """;
 
         // ---- Markdown 查看器 ----
@@ -365,6 +367,7 @@ static partial class DemoWindows
             CodeBackground = new Color(22, 26, 38), 
             MarkedBackground = new Color(22, 26, 38),
             LinkForeground = new Color(225, 230, 242),
+            CodeFontFamily = "Consolas",
         };
         var viewer = new MarkdownViewer()
             .BaseUri(new Uri(
@@ -386,9 +389,20 @@ static partial class DemoWindows
                 UseFootnotes = true,
 
                 // 启用管道表格
-                UsePipeTables = true
+                UsePipeTables = true,
 
-                
+                // 启用 LaTeX 数学解析
+                ConfigurePipeline = static builder => builder.UseMath(),
+
+                // 高亮
+                UseMarked = true,
+
+                // 删除线
+                UseStrikethrough = true,
+
+                UseInserted = true,
+
+                UseAutoLinks = true
             })
             .ImageResolver(new MyImageResolver(markdownDirectory))
             // 处理超链接点击事件
@@ -396,8 +410,38 @@ static partial class DemoWindows
             {
                 Console.WriteLine($"用户点击了链接: {args.Url}");
             })
-            .Background(new Color(22, 26, 38)).Foreground(new Color(225, 230, 242)).MarkdownTheme(theme);
+            .Background(new Color(22, 26, 38)).Foreground(new Color(225, 230, 242)).FontSize(18).MarkdownTheme(theme)
+            .Renderers(new MarkdownRenderers().RegisterBlock<QuoteBlock>((quote, context) => new Border
+            {
+                Padding = new Thickness(12, 4),
+                NonUniformBorderThickness = new(4, 0, 0, 0),
+                BorderBrush = new Color(60, 66, 82),
+                Background = new Color(32, 37, 52),
+                Child = context.RenderBlocks(quote),
+            }).UseMath());
 
+        var sheet = new StyleSheet();
+        sheet.Define<ScrollBar>(Style.DeriveFromDefault<ScrollBar>(
+            setters:
+            [
+                // 无模板时 Background = 滑块颜色（默认样式其余部分保留）
+                Setter.Create(Control.BackgroundProperty, new Color(108, 120, 148)),
+            ],
+            triggers:
+            [
+                new StateTrigger
+        {
+            Match = VisualStateFlags.Hot,          // 悬停
+            Setters = [Setter.Create(Control.BackgroundProperty, new Color(140, 152, 180))],
+        },
+        new StateTrigger
+        {
+            Match = VisualStateFlags.Pressed,      // 拖动中
+            Setters = [Setter.Create(Control.BackgroundProperty, new Color(170, 182, 210))],
+        },
+            ]));
+        window.StyleSheet = sheet;
+        
         window.Content(viewer);
 
         return window;

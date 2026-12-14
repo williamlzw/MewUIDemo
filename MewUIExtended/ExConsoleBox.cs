@@ -126,7 +126,7 @@ public sealed class ExConsoleBox : ContentControl
         // VariableHeightPresenter：
         // 每条日志高度由实际文本内容决定，
         // 支持中文、英文混合及自动换行。
-        _itemsControl.VariableHeightPresenter();
+        _itemsControl.ItemsLayout(new RowsLayout());
 
         // 设置日志项目内边距。
         _itemsControl.ItemPadding(_itemPadding);

@@ -128,10 +128,11 @@ class Program
             // 高级与扩展
             ("TransitionContentControl \n过渡内容控制", DemoWindows.CreateTransitionContentControlWindow),
             ("ExDrawingBoard 鼠标绘制板", DemoWindows.CreateExDrawingBoardWindow),
-            //("WebView2 浏览器",           DemoWindows.CreateWebView2Window),
+            ("WebView2 浏览器",           DemoWindows.CreateWebView2Window),
             ("FlowGraphControl 流图控制", DemoWindows.CreateFlowGraphWindow),
             ("ExTaggingBoard 图像标注板", DemoWindows.CreateExTaggingBoardWindow),
             ("PrototypeBoard 原型画板", DemoWindows.CreatePrototypeBoardWindow),
+            ("VideoPlayer 视频播放器", DemoWindows.CreateVideoPlayerWindow),
         };
 
         // 动态构建按钮集合

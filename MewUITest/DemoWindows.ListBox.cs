@@ -23,8 +23,8 @@ static partial class DemoWindows
         var listBox = new ListBox();
         listBox.CanvasPosition(50, 40);
         listBox.Size(300, 180);
-        listBox.Items("苹果", "香蕉", "橙子", "葡萄", "西瓜");
-
+        listBox.Items("苹果", "香蕉", "橙子", "葡萄", "西瓜").FontSize(18);
+        listBox.ItemsLayout(new RowsLayout());
         // 选中项变化时更新状态标签
         listBox.OnSelectionChanged(obj =>
         {
@@ -68,7 +68,7 @@ static partial class DemoWindows
         var listBox = new ListBox();
         listBox.CanvasPosition(50, 40);
         listBox.Size(380, 280);
-        listBox.VariableHeightPresenter();//根据模板内容自动计算行高
+        listBox.ItemsLayout(new RowsLayout());//根据模板内容自动计算行高
         listBox.Items(friends,
             textSelector: f => f.Name,
             keySelector: f => f.Id);

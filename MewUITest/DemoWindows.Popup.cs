@@ -78,16 +78,10 @@ static partial class DemoWindows
         // Popup 显示在按钮下方
         openButton.OnClick(() =>
         {
-            popup.ShowAt(
-                openButton,
-                new Rect(
-                    buttonX,
-                    buttonY,
-                    buttonWidth,
-                    buttonHeight
-                ),
-                PopupAnchorSide.Below
-            );
+            popup
+            .PlacementTarget(openButton)
+            .Placement(PopupAnchorSide.Below)
+            .IsOpen(true);
         });
 
         // =====================================================

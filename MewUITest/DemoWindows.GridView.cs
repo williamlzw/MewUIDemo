@@ -86,7 +86,7 @@ static partial class DemoWindows
         );
 
         // 5. 设置行高
-        gridView.RowHeight(36);
+        gridView.ItemsLayout(new RowsLayout { ItemHeight = 36 });
 
         // 6. 显示网格线
         gridView.ShowGridLines(true);

@@ -677,9 +677,9 @@ public sealed partial class FlowGraphControl
         }
     }
 
-    protected override void OnMouseLeave()
+    protected override void OnMouseLeave(MouseEventArgs e)
     {
-        base.OnMouseLeave();
+        base.OnMouseLeave(e);
         if (!IsMouseCaptured)
         {
             _hoverNodeId = -1;

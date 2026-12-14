@@ -33,7 +33,7 @@ static partial class DemoWindows
         ));
 
         // 这里设定每个项的固定宽度和高度，超过窗口宽度时会自动换行
-        itemsControl.WrapPresenter(100, 40);
+        itemsControl.ItemsLayout(new WrapLayout { ItemWidth = 100, ItemHeight = 40 });
 
         window.Content(itemsControl);
         return window;

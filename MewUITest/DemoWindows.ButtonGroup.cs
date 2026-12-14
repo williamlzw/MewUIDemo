@@ -54,13 +54,11 @@ static partial class DemoWindows
 
         // 4. 创建 ButtonGroup
         var buttonGroup = new ButtonGroup()
-            .Items(commands, command => command.Text)
-
-            // 关键：将每个 Command 分配给对应的 SegmentButton
-            .PrepareContainer<Command>((segment, command, index) =>
-            {
-                segment.Command(command);
-            });
+             .Items(commands, command => command.Text)
+             .ItemTemplate(
+                 build: _ => new Button(),
+                 bind: (Button button, Command command) =>
+                     button.Command(command, CommandPresentationMode.Text));
 
         // 5. 布局
         var layout = new StackPanel()

@@ -18,13 +18,13 @@ static partial class DemoWindows
             .Spacing(12);
 
         // 1. 环形加载动画：持续旋转
-        var ring1 = new ProgressRing()
+        var ring1 = new ProgressIndicator()
             .Width(40)
             .Height(40)
             .IsActive(true);
 
         // 2. 停止状态：不显示旋转动画
-        var ring2 = new ProgressRing()
+        var ring2 = new ProgressIndicator()
             .Width(40)
             .Height(40)
             .IsActive(false);
