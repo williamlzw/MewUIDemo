@@ -254,6 +254,9 @@ static void Main()
 ### demo_usercontrol:  
 ![image](demo_image/demo_usercontrol.png)
 
+### demo_videoplayer:  
+![image](demo_image/demo_videoplayer.png)
+
 ### demo_webview2:  
 ![image](demo_image/demo_webview2.png)
 
